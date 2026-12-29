@@ -1,0 +1,216 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Clean Daylight White Palette — Warm Mist, Soft Slate, Honey Amber & Sage Teal */
+  --color-slate-ink: #1e293b;
+  --color-slate-deep: #243447;
+  --color-slate-mid: #475569;
+  --color-slate-muted: #64748b;
+  --color-mist: #f8f9fb;
+  --color-sky-wash: #eef3f7;
+  --color-hairline: #dfe6ed;
+  --color-amber-soft: #d9822b;
+  --color-amber-hover: #c27020;
+  --color-amber-tint: #fcf2e6;
+  --color-teal-sage: #2d7a6d;
+  --color-teal-soft: #e9f3f1;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #f8f9fb;
+    color: #1e293b;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1, h2 {
+    text-wrap: balance;
+  }
+}
+
+.horizon-wash-bg {
+  background:
+    radial-gradient(ellipse 75% 55% at 82% 8%, rgba(217, 130, 43, 0.11), transparent 68%),
+    radial-gradient(ellipse 65% 50% at 14% 18%, rgba(45, 122, 109, 0.08), transparent 68%),
+    linear-gradient(180deg, #f1f5f9 0%, #f8f9fb 65%, #ffffff 100%);
+}
+
+.soft-contour-bg {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(36, 52, 71, 0.055) 1px, transparent 0);
+  background-size: 32px 32px;
+}
+
+.soft-linen-bg {
+  background: linear-gradient(180deg, #eef3f7 0%, #f4f7fa 100%);
+}
+
+input[type="range"].solar-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+input[type="range"].solar-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #d9822b;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(36, 52, 71, 0.25);
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].solar-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].solar-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #d9822b;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(36, 52, 71, 0.25);
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-solar-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-solar-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.24) 50%, transparent 75%);
+  transform: translateX(-120%);
+  transition: transform 550ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-solar-sweep:hover::after {
+  transform: translateX(120%);
+}
+
+@keyframes solarMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: solarMarquee 36s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes sunBreathe {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.06);
+  }
+}
+
+.animate-sun-breathe {
+  animation: sunBreathe 8s ease-in-out infinite;
+}
+
+@keyframes flowDash {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes flowDashReverse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 32;
+  }
+}
+
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.16;
+  }
+  75% {
+    opacity: 0.08;
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.animate-flow {
+  stroke-dasharray: 7 7;
+  animation: flowDash 1.05s linear infinite;
+}
+
+.animate-flow-fast {
+  stroke-dasharray: 7 7;
+  animation: flowDash 0.68s linear infinite;
+}
+
+.animate-flow-reverse {
+  stroke-dasharray: 7 7;
+  animation: flowDashReverse 1.05s linear infinite;
+}
+
+.animate-sheen {
+  animation: sheenSweep 7.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-flow,
+  .animate-flow-fast,
+  .animate-flow-reverse,
+  .animate-sheen,
+  .animate-marquee,
+  .animate-sun-breathe {
+    animation: none !important;
+  }
+  .btn-solar-sweep::after {
+    display: none;
+  }
+}

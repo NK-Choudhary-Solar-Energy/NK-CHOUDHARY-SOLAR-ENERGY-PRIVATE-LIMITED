@@ -1,0 +1,235 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Shared Hardened Primitives ──────────────────────────────────────────
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'shashibaichoudhary@gmail.com';
+    }
+
+    // ─── Blueprint Validation Helpers ────────────────────────────────────────
+    function isValidOptionalUrl(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (val.size() == 0 || val.matches('^https?://.+'));
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'brandShort', 'companyName', 'phone', 'whatsapp',
+          'instagram', 'instagramHandle', 'cin', 'address',
+          'officeHours', 'subtext', 'mapsUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandShort', 'companyName', 'phone', 'whatsapp',
+          'instagram', 'instagramHandle', 'cin', 'address',
+          'officeHours', 'subtext', 'mapsUrl', 'updatedAt'
+        ])
+        && data.brandShort is string && data.brandShort.size() >= 1 && data.brandShort.size() <= 80
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 140
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30
+        && data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 20 && data.whatsapp.matches('^[0-9]+$')
+        && data.instagram is string && data.instagram.size() >= 1 && data.instagram.size() <= 250 && data.instagram.matches('^https?://.+')
+        && data.instagramHandle is string && data.instagramHandle.size() >= 1 && data.instagramHandle.size() <= 80
+        && data.cin is string && data.cin.size() >= 1 && data.cin.size() <= 40
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 400
+        && data.officeHours is string && data.officeHours.size() <= 120
+        && data.subtext is string && data.subtext.size() >= 1 && data.subtext.size() <= 500
+        && isValidOptionalUrl(data.mapsUrl, 300)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+          'name', 'phone', 'city', 'property', 'bill',
+          'system', 'notes', 'time', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'phone', 'city', 'property', 'bill',
+          'system', 'notes', 'time', 'status', 'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 25
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 120
+        && data.property is string && data.property.size() >= 1 && data.property.size() <= 60
+        && data.bill is string && data.bill.size() >= 1 && data.bill.size() <= 40
+        && data.system is string && data.system.size() >= 1 && data.system.size() <= 100
+        && data.notes is string && data.notes.size() <= 600
+        && data.time is string && data.time.size() >= 1 && data.time.size() <= 60
+        && data.status in ['new', 'contacted', 'closed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'name', 'location', 'systemSize', 'rating',
+          'comment', 'approved', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'location', 'systemSize', 'rating',
+          'comment', 'approved', 'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 100
+        && data.systemSize is string && data.systemSize.size() >= 1 && data.systemSize.size() <= 60
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 600
+        && data.approved is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCounterValue(val) {
+      return val is int && val >= 0 && val <= 100000000;
+    }
+
+    function isValidAnalytics(data) {
+      return data.keys().hasAll([
+          'visits', 'quoteViews', 'quoteSubmits', 'whatsappClicks',
+          'callClicks', 'instagramClicks', 'mapClicks',
+          'estimatorUses', 'energyFlowInteractions'
+        ])
+        && data.keys().hasOnly([
+          'visits', 'quoteViews', 'quoteSubmits', 'whatsappClicks',
+          'callClicks', 'instagramClicks', 'mapClicks',
+          'estimatorUses', 'energyFlowInteractions'
+        ])
+        && isValidCounterValue(data.visits)
+        && isValidCounterValue(data.quoteViews)
+        && isValidCounterValue(data.quoteSubmits)
+        && isValidCounterValue(data.whatsappClicks)
+        && isValidCounterValue(data.callClicks)
+        && isValidCounterValue(data.instagramClicks)
+        && isValidCounterValue(data.mapClicks)
+        && isValidCounterValue(data.estimatorUses)
+        && isValidCounterValue(data.energyFlowInteractions);
+    }
+
+    function isValidInitialPublicIncrement(data) {
+      return (
+        data.visits + data.quoteViews + data.quoteSubmits +
+        data.whatsappClicks + data.callClicks + data.instagramClicks +
+        data.mapClicks + data.estimatorUses + data.energyFlowInteractions
+      ) == 1;
+    }
+
+    function isValidSingleCounterIncrement() {
+      return incoming().diff(existing()).affectedKeys().size() == 1
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'visits', 'quoteViews', 'quoteSubmits', 'whatsappClicks',
+          'callClicks', 'instagramClicks', 'mapClicks',
+          'estimatorUses', 'energyFlowInteractions'
+        ])
+        && (
+          incoming().visits == existing().visits + 1 ||
+          incoming().quoteViews == existing().quoteViews + 1 ||
+          incoming().quoteSubmits == existing().quoteSubmits + 1 ||
+          incoming().whatsappClicks == existing().whatsappClicks + 1 ||
+          incoming().callClicks == existing().callClicks + 1 ||
+          incoming().instagramClicks == existing().instagramClicks + 1 ||
+          incoming().mapClicks == existing().mapClicks + 1 ||
+          incoming().estimatorUses == existing().estimatorUses + 1 ||
+          incoming().energyFlowInteractions == existing().energyFlowInteractions + 1
+        );
+    }
+
+    // ─── Collection Rules ────────────────────────────────────────────────────
+
+    // Connectivity probe document (non-PII, read-only)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Public site settings (owner-only writes)
+    match /config/{docId} {
+      allow get: if isValidId(docId) && docId == 'site';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'site' && isOwner()
+        && isValidSiteConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId) && docId == 'site' && isOwner()
+        && isValidSiteConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandShort', 'companyName', 'phone', 'whatsapp',
+          'instagram', 'instagramHandle', 'cin', 'address',
+          'officeHours', 'subtext', 'mapsUrl', 'updatedAt'
+        ]);
+      allow delete: if isValidId(docId) && docId == 'site' && isOwner();
+    }
+
+    // Customer quote leads (PII — public write-only create, owner-only read/manage)
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(leadId) && isOwner()
+        && isValidLead(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']);
+      allow delete: if isValidId(leadId) && isOwner();
+    }
+
+    // Customer reviews (public reads approved only; public creates forced unapproved)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().approved == true || isOwner());
+      allow list: if existing().approved == true || isOwner();
+      allow create: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().createdAt == request.time
+        && (incoming().approved == false || isOwner());
+      allow update: if isValidId(reviewId) && isOwner()
+        && isValidReview(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'approved', 'name', 'location', 'systemSize', 'rating', 'comment'
+        ]);
+      allow delete: if isValidId(reviewId) && isOwner();
+    }
+
+    // Global anonymous activity counters (public +1 increment only, owner-only read/reset)
+    match /analytics/{docId} {
+      allow get: if isValidId(docId) && docId == 'global' && isOwner();
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'global'
+        && isValidAnalytics(incoming())
+        && (isOwner() || isValidInitialPublicIncrement(incoming()));
+      allow update: if isValidId(docId) && docId == 'global'
+        && isValidAnalytics(incoming())
+        && (
+          (isOwner() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'visits', 'quoteViews', 'quoteSubmits', 'whatsappClicks',
+            'callClicks', 'instagramClicks', 'mapClicks',
+            'estimatorUses', 'energyFlowInteractions'
+          ]))
+          || isValidSingleCounterIncrement()
+        );
+      allow delete: if false;
+    }
+  }
+}
