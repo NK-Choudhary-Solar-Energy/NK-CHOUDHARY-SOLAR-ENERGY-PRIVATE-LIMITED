@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://nk-choudhary-solar-energy.github.io/NK-CHOUDHARY-SOLAR-ENERGY-PRIVATE-LIMITED/sitemap.xml
